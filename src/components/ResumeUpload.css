@@ -1,0 +1,66 @@
+.resume-upload {
+  max-width: 480px;
+  margin: 2rem auto;
+  font-family: Arial, sans-serif;
+}
+
+.resume-upload__label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.resume-upload__dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 16px;
+  padding: 2rem;
+  text-align: center;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.resume-upload__dropzone.is-dragging {
+  border-color: #2563eb;
+  background: #eff6ff;
+  transform: scale(1.01);
+}
+
+.resume-upload__input {
+  display: none;
+}
+
+.resume-upload__icon {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.resume-upload__title {
+  margin: 0.25rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.resume-upload__hint,
+.resume-upload__formats {
+  margin: 0.25rem 0;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+.resume-upload__file {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+  color: #065f46;
+}
+
+.resume-upload__error {
+  margin-top: 0.75rem;
+  color: #dc2626;
+  font-size: 0.95rem;
+}
