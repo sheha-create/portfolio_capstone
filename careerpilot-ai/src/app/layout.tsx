@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Sparkles, ArrowRight } from 'lucide-react';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' });
 
 export const metadata: Metadata = {
   title: 'CareerPilot AI - Navigate Your Career Path with AI Precision',
@@ -14,21 +18,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-brand-500/30 selection:text-brand-200">
-        <header className="sticky top-0 z-50 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md">
+    <html lang="en" className={`dark ${inter.variable} ${spaceGrotesk.variable}`}>
+      <body className="bg-near-black text-near-white min-h-screen flex flex-col antialiased font-sans">
+        <header className="sticky top-0 z-50 border-b border-gray-800 bg-near-black/80 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
-                <Sparkles className="w-5 h-5 text-white" aria-hidden="true" />
+              <div className="w-9 h-9 rounded-lg bg-deep-emerald flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                <Sparkles className="w-5 h-5 text-near-white" aria-hidden="true" />
               </div>
-              <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-brand-300 bg-clip-text text-transparent">
-                CareerPilot <span className="text-brand-400">AI</span>
+              <span className="text-xl font-bold tracking-tight font-heading text-near-white">
+                CareerPilot <span className="text-deep-emerald">AI</span>
               </span>
             </Link>
 
             <nav className="hidden lg:flex items-center gap-6" aria-label="Main Navigation">
-              <Link href="/" className="text-sm text-slate-400 hover:text-slate-100 transition-colors">Home</Link>
+              <Link href="/" className="text-sm text-gray-400 hover:text-near-white transition-colors">Home</Link>
               <Link href="/dashboard" className="text-sm text-slate-400 hover:text-slate-100 transition-colors">Dashboard</Link>
               <Link href="/portfolio" className="text-sm text-slate-400 hover:text-slate-100 transition-colors">Portfolio</Link>
               <Link href="/resume" className="text-sm text-slate-400 hover:text-slate-100 transition-colors">Resume</Link>
