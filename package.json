@@ -4,11 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview",
-    "test": "vitest"
+    "dev": "npm --prefix careerpilot-ai run dev",
+    "build": "npm --prefix careerpilot-ai run build",
+    "start": "npm --prefix careerpilot-ai run start"
   },
   "dependencies": {
     "lucide-react": "^1.28.0",

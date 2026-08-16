@@ -1,0 +1,5 @@
+{
+  "buildCommand": "cd careerpilot-ai && npm run build",
+  "outputDirectory": "careerpilot-ai/.next",
+  "installCommand": "cd careerpilot-ai && npm install"
+}
