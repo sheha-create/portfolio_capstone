@@ -1,5 +1,6 @@
 {
+  "framework": "nextjs",
+  "installCommand": "cd careerpilot-ai && npm install",
   "buildCommand": "cd careerpilot-ai && npm run build",
-  "outputDirectory": "careerpilot-ai/.next",
-  "installCommand": "cd careerpilot-ai && npm install"
+  "outputDirectory": "careerpilot-ai/.next"
 }
