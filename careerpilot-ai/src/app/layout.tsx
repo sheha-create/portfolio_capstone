@@ -1,14 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Sparkles, ArrowRight } from 'lucide-react';
-import { Inter, Space_Grotesk, Geist } from 'next/font/google';
 import './globals.css';
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' });
 
 export const metadata: Metadata = {
   title: 'CareerPilot AI - Navigate Your Career Path with AI Precision',
@@ -21,7 +16,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("dark", inter.variable, spaceGrotesk.variable, "font-sans", geist.variable)}>
+    <html lang="en" className={cn("dark", "font-sans")}>
       <body className="bg-near-black text-near-white min-h-screen flex flex-col antialiased font-sans">
         <header className="sticky top-0 z-50 border-b border-gray-800 bg-near-black/80 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -36,6 +31,10 @@ export default function RootLayout({
 
             <nav className="hidden lg:flex items-center gap-6" aria-label="Main Navigation">
               <Link href="/" className="text-sm text-gray-400 hover:text-near-white transition-colors">Home</Link>
+              <Link href="/chat" className="text-sm text-emerald-400 font-medium hover:text-emerald-300 transition-colors flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                Career AI
+              </Link>
               <Link href="/dashboard" className="text-sm text-slate-400 hover:text-slate-100 transition-colors">Dashboard</Link>
               <Link href="/portfolio" className="text-sm text-slate-400 hover:text-slate-100 transition-colors">Portfolio</Link>
               <Link href="/resume" className="text-sm text-slate-400 hover:text-slate-100 transition-colors">Resume</Link>
@@ -51,11 +50,11 @@ export default function RootLayout({
 
             <div className="flex items-center gap-3">
               <Link
-                href="/dashboard"
-                className="relative group overflow-hidden text-sm font-semibold text-white px-4 py-2 rounded-lg bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 transition-all duration-300 shadow-lg shadow-brand-900/30 hover:shadow-brand-500/20"
+                href="/chat"
+                className="relative group overflow-hidden text-sm font-semibold text-white px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all duration-300 shadow-lg shadow-emerald-950/40"
               >
                 <span className="relative z-10 flex items-center gap-1.5">
-                  Launch App <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  Launch Career AI <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </span>
               </Link>
             </div>
@@ -64,6 +63,9 @@ export default function RootLayout({
           {/* Mobile navigation links sub-bar */}
           <nav className="lg:hidden flex items-center gap-4 px-4 py-2 border-t border-slate-900 overflow-x-auto text-xs whitespace-nowrap bg-slate-950/90" aria-label="Mobile Navigation">
             <Link href="/" className="text-slate-400 hover:text-slate-100">Home</Link>
+            <Link href="/chat" className="text-emerald-400 font-semibold flex items-center gap-1">
+              <Sparkles className="w-3 h-3" /> Career AI
+            </Link>
             <Link href="/dashboard" className="text-slate-400 hover:text-slate-100">Dashboard</Link>
             <Link href="/portfolio" className="text-slate-400 hover:text-slate-100">Portfolio</Link>
             <Link href="/resume" className="text-slate-400 hover:text-slate-100">Resume</Link>
