@@ -130,7 +130,7 @@ export function CareerChat({ compact = false }: CareerChatProps) {
                 Career Qualification Advisor
               </h2>
               <span className="hidden sm:inline-flex text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-800/50 flex-shrink-0">
-                Claude 3.5 Sonnet
+                Groq Llama 3.3 70B
               </span>
             </div>
             <p className="text-xs text-slate-400 truncate">
@@ -171,7 +171,7 @@ export function CareerChat({ compact = false }: CareerChatProps) {
               </h3>
               <p className="text-sm text-slate-400 leading-relaxed">
                 Ask about job suitability, missing skills, capstone project framing, or career
-                positioning. Responses stream in real-time from Claude.
+                positioning. Responses stream in real-time powered by Groq Llama 3.3 70B.
               </p>
             </div>
 
@@ -255,7 +255,7 @@ export function CareerChat({ compact = false }: CareerChatProps) {
                 >
                   <span>{isUser ? 'You' : 'CareerPilot AI'}</span>
                   {!isUser && (
-                    <span className="font-mono font-normal text-slate-500">Claude 3.5 Sonnet</span>
+                    <span className="font-mono font-normal text-slate-500">Groq Llama 3.3 70B</span>
                   )}
                 </div>
 

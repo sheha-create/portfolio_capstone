@@ -1,38 +1,40 @@
-import { anthropic } from '@ai-sdk/anthropic';
+import { createGroq } from '@ai-sdk/groq';
 
 /**
  * CareerPilot AI Configuration Module
  * -----------------------------------
  * This module centralizes all AI-related configuration for CareerPilot AI.
  * 
- * Model Choice: `claude-3-5-sonnet-20241022`
- * - Reasoning: Claude 3.5 Sonnet provides industry-leading performance for complex reasoning,
- *   career advising, technical code/resume evaluation, and natural conversation.
- * - Streaming: High throughput with low latency, ideal for real-time progressive token streaming.
- * - Versatility: Excellent at maintaining context across long multi-turn qualification dialogues.
+ * Model Provider: Groq LPUs (Language Processing Units)
+ * Model Selection: `llama-3.3-70b-versatile`
+ * 
+ * Rationale:
+ * - Ultra-Low Latency Streaming: Groq LPUs deliver industry-leading generation speeds (~300+ tokens/sec),
+ *   creating an instantaneous streaming chat experience.
+ * - Active Production Model: `llama-3.3-70b-versatile` replaces legacy Llama 3 8B/70B models, providing
+ *   state-of-the-art 70B parameter reasoning for technical qualification and resume guidance.
+ * - Security: API key (GROQ_API_KEY) is accessed strictly on the server side via process.env.
  */
-export const DEFAULT_AI_MODEL = 'claude-3-5-sonnet-20241022';
+
+export const DEFAULT_AI_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
 
 /**
- * Anthropic Model Instance
- * Configured using Vercel AI SDK Anthropic provider.
- * Note: Credentials (ANTHROPIC_API_KEY) are automatically read from server environment variables.
+ * Groq Provider Instance
+ * Configured using Vercel AI SDK Groq provider.
  */
-export const careerPilotModel = anthropic(DEFAULT_AI_MODEL);
+export const groqProvider = createGroq({
+  apiKey: process.env.GROQ_API_KEY,
+});
+
+/**
+ * CareerPilot Model Instance
+ */
+export const careerPilotModel = groqProvider(DEFAULT_AI_MODEL);
 
 /**
  * CareerPilot AI System Prompt
  * ----------------------------
- * Designed specifically for CareerPilot AI's Career Qualification Chat.
- * Unlike generic assistant prompts, this system prompt anchors Claude's identity as a specialized
- * Career & Qualification Strategist for tech students, career transitioners, and developers.
- * 
- * Objectives:
- * 1. Evaluate job suitability based on candidate experience and target job requirements.
- * 2. Identify missing technical & soft skills and create concrete bridging strategies.
- * 3. Review project relevance and guide users on how to frame capstones/portfolio items for recruiters.
- * 4. Offer actionable, structured advice (using markdown, clear steps, bullet points, and code/resume tips).
- * 5. Maintain a professional, encouraging, and direct tone.
+ * Tailored specifically for CareerPilot AI's Career Qualification Chat.
  */
 export const CAREERPILOT_SYSTEM_PROMPT = `You are CareerPilot AI, an elite AI Career Advisor and Technical Qualification Strategist integrated into the CareerPilot AI platform.
 

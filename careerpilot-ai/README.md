@@ -1,7 +1,8 @@
 # 🚀 CareerPilot AI — Capstone Platform
 
 > **Navigate Your Career Path with AI Precision**  
-> An AI-powered platform for students, career transitioners, and tech professionals to evaluate target role suitability, analyze skill gaps, generate ATS-optimized resumes, and stream real-time career guidance via Claude 3.5 Sonnet.
+> An AI-powered platform for students, career transitioners, and tech professionals to evaluate target role suitability, analyze skill gaps, generate ATS-optimized resumes, and stream real-time career guidance via Groq Llama 3.3 70B.
+
 
 ---
 
@@ -27,8 +28,8 @@
 
 - **Framework**: [Next.js 16 (App Router)](https://nextjs.org/)
 - **UI Library**: [React 19](https://react.dev/), [Tailwind CSS v4](https://tailwindcss.com/), [Lucide Icons](https://lucide.dev/)
-- **AI Engine**: [Vercel AI SDK v7](https://sdk.vercel.ai/), `@ai-sdk/anthropic`
-- **Model**: `claude-3-5-sonnet-20241022`
+- **AI Engine**: [Vercel AI SDK v7](https://sdk.vercel.ai/), [`@ai-sdk/groq`](https://sdk.vercel.ai/providers/ai-sdk-providers/groq)
+- **Model**: `llama-3.3-70b-versatile` (Groq LPUs)
 - **Language**: TypeScript 5
 
 ---

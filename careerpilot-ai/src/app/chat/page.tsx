@@ -27,7 +27,7 @@ export default function CareerChatPage() {
             Career Qualification Chat
           </h1>
           <p className="text-sm text-slate-400 mt-1 max-w-2xl">
-            Get instant, streaming feedback on job readiness, target role requirements, skill gaps, and project positioning powered by Claude 3.5 Sonnet.
+            Get instant, streaming feedback on job readiness, target role requirements, skill gaps, and project positioning powered by Groq Llama 3.3 70B.
           </p>
         </div>
 

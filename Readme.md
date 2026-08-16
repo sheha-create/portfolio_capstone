@@ -1,32 +1,49 @@
-# React + TypeScript + Vite
+# 🛸 CareerPilot AI — Portfolio Capstone
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+> **AI-Powered Career Qualification & Resume Optimization Platform**  
+> A Next.js 16 platform featuring a real-time streaming AI Career Qualification Advisor powered by Groq Llama 3.3 70B & Vercel AI SDK v7.
 
-Currently, two official plugins are available:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## 🌟 Highlights & Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **⚡ Real-Time Progressive Token Streaming**: Live token-by-token response streaming using Claude 3.5 Sonnet.
+- **🧠 Thinking Indicator & Stop Generation**: Visual loading state before first token and safe mid-stream stop capability retaining partial text.
+- **📜 Smart Auto-Scroll**: Intelligent viewport tracking that respects manual scroll-up and resumes on scroll-down.
+- **💬 Multi-Turn Conversation Context**: Remembers candidate context across turns for deep suitability and gap analysis.
+- **🛡️ Server-Side API Security**: Isolated `ANTHROPIC_API_KEY` handling with zero client bundle leakage.
+- **📱 Mobile Responsive (375px+)**: Fully adapted for phone and desktop viewports.
 
-## Expanding the Oxlint configuration
+---
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## 📂 Project Structure
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+- **[`careerpilot-ai/`](./careerpilot-ai)**: Main Next.js 16 application containing the AI streaming chat, API routes, layout, and components.
+  - **[`src/app/api/chat/route.ts`](./careerpilot-ai/src/app/api/chat/route.ts)**: Server streaming route handler.
+  - **[`src/components/career-chat.tsx`](./career-chat.tsx)**: Interactive client chat component.
+  - **[`src/lib/ai.ts`](./careerpilot-ai/src/lib/ai.ts)**: Centralized AI model & system prompt module.
+
+---
+
+## 🚀 Quick Start
+
+```bash
+# Navigate to the careerpilot-ai directory
+cd careerpilot-ai
+
+# Install dependencies
+npm install
+
+# Start local dev server
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open [http://localhost:3000/chat](http://localhost:3000/chat) to interact with the Career Qualification Chat.
+
+---
+
+## 📜 Commit History
+
+Feature commit: `b19973f7220f2bd72f9e19251788090c3968fa07`  
+`feat(ai): implement streaming Career Qualification Chat with Claude 3.5 Sonnet`
