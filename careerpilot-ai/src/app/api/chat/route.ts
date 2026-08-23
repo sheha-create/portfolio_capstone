@@ -1,53 +1,80 @@
 import { convertToModelMessages, streamText, type UIMessage } from 'ai';
 import { careerPilotModel, CAREERPILOT_SYSTEM_PROMPT } from '@/lib/ai';
 
-// Allow streaming responses up to 30 seconds on Vercel before timeout
+// Maximum allowed streaming duration in seconds
 export const maxDuration = 30;
+
+// Maximum allowed characters per user message (resilience safeguard)
+const MAX_MESSAGE_LENGTH = 4000;
 
 /**
  * POST /api/chat
  *
  * Server-only route handler for CareerPilot AI streaming chat.
- * - Accepts `messages: UIMessage[]` from the client (sent by useChat hook)
- * - Converts UI message format to model-compatible messages via convertToModelMessages
- * - Calls Claude via streamText with the CareerPilot system prompt
- * - Returns a UIMessageStream response compatible with the @ai-sdk/react useChat hook
+ * - Validates incoming message array and payload bounds (FR-01, Section 9 Resilience)
+ * - Converts UI messages to model format via convertToModelMessages
+ * - Streams career qualification response using server-configured AI model (FR-02, FR-03)
+ * - Listens to client abort signal to stop generation cleanly on user request (FR-05)
+ * - Returns a UIMessageStream response for client consumption
  *
- * Security: ANTHROPIC_API_KEY is accessed only server-side through process.env.
- * It is never prefixed with NEXT_PUBLIC_ and never exposed to the browser.
+ * Security:
+ * Server keys (GROQ_API_KEY / ANTHROPIC_API_KEY) are never leaked to client responses.
  */
 export async function POST(req: Request) {
   try {
-    const { messages }: { messages: UIMessage[] } = await req.json();
+    const body = await req.json();
+    const messages = body?.messages as UIMessage[] | undefined;
 
-    if (!Array.isArray(messages)) {
+    if (!Array.isArray(messages) || messages.length === 0) {
       return new Response(
-        JSON.stringify({ error: 'Invalid request: messages must be an array' }),
+        JSON.stringify({ error: 'Invalid request: messages array is required and cannot be empty.' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
+    // Resilience check: Validate character limits on message parts
+    for (const msg of messages) {
+      if (Array.isArray(msg.parts)) {
+        for (const part of msg.parts) {
+          if (part.type === 'text' && typeof part.text === 'string' && part.text.length > MAX_MESSAGE_LENGTH) {
+            return new Response(
+              JSON.stringify({
+                error: `Message content exceeds the maximum limit of ${MAX_MESSAGE_LENGTH} characters.`,
+              }),
+              { status: 400, headers: { 'Content-Type': 'application/json' } }
+            );
+          }
+        }
+      }
+    }
+
     // Convert UIMessage[] (client format) to model-compatible message format
-    // Note: convertToModelMessages returns a Promise in AI SDK v7 — must be awaited
     const modelMessages = await convertToModelMessages(messages);
 
-    // Call Claude using Vercel AI SDK streamText
+    // Call AI model via Vercel AI SDK streamText
     const result = streamText({
       model: careerPilotModel,
       system: CAREERPILOT_SYSTEM_PROMPT,
       messages: modelMessages,
-      // Pass abort signal so Claude stops if client disconnects or clicks Stop
       abortSignal: req.signal,
     });
 
-    // Return UIMessageStream response — natively compatible with useChat hook
+    // Return UIMessageStream response compatible with useChat
     return result.toUIMessageStreamResponse();
   } catch (error: unknown) {
     const err = error as Error;
-    console.error('CareerPilot AI Route Handler Error:', err);
+    console.error('CareerPilot AI Chat Route Error:', err.message);
+
+    // Safe error message to client without exposing internal credentials
+    const clientSafeMessage =
+      err.message && !err.message.includes('key')
+        ? err.message
+        : 'Failed to process qualification chat request. Please verify API configuration.';
+
     return new Response(
-      JSON.stringify({ error: err.message || 'An error occurred during AI stream generation.' }),
+      JSON.stringify({ error: clientSafeMessage }),
       { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
 }
+

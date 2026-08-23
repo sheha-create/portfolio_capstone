@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useId } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import {
@@ -15,27 +15,33 @@ import {
   Target,
   FileCheck,
   AlertCircle,
+  Copy,
+  Check,
+  Trash2,
 } from 'lucide-react';
+import { SafeMarkdown } from './markdown-renderer';
 
-// ── Starter prompt suggestions ────────────────────────────────────────────────
+const MAX_INPUT_CHARS = 2000;
+
+// ── Evidence-aware starter prompts for students & early-career candidates ─────
 const STARTER_PROMPTS = [
   {
-    title: 'Evaluate Job Suitability',
+    title: 'Evaluate Internship / Junior SWE Fit',
     icon: Target,
     prompt:
-      'Please evaluate my suitability for a Senior Frontend Developer role. I have 3 years of experience with React, TypeScript, Next.js, and REST APIs. I built a streaming AI capstone project and an e-commerce platform. How strong is my fit, and what are the gaps?',
+      'Evaluate my fit for a Junior Frontend Developer role. I have completed projects in React 19, TypeScript, and Tailwind CSS, including a real-time streaming AI interface with stop controls. What are my verified strengths, and what evidence gaps remain?',
   },
   {
-    title: 'Identify Missing Skills',
+    title: 'Technical Skill Gap Analysis',
     icon: Briefcase,
     prompt:
-      'I want to transition into a Full-Stack Cloud Engineer role (AWS + Node.js + React). Based on a frontend developer background, what key technical skills, certifications, and project types am I missing to be competitive?',
+      'I have 1 year of academic experience with Python, SQL, and Git. I want to qualify for an entry-level Data Engineer role. Based strictly on this background, what concrete technical gaps and portfolio projects should I prioritize?',
   },
   {
-    title: 'Frame a Capstone Project',
+    title: 'Frame Capstone Project on Resume',
     icon: FileCheck,
     prompt:
-      'I built a Next.js app with real-time Claude AI streaming, stop-generation controls, and multi-turn conversation history. Help me frame this capstone project on my resume and LinkedIn to maximize recruiter and hiring manager impact.',
+      'I built CareerPilot AI: a Next.js 16 app with streaming AI chat, WCAG 2.1 AA accessible custom components (Modal, Tabs, Disclosure), and automated Vitest tests. Help me frame this capstone project with impactful, evidence-based bullet points.',
   },
 ];
 
@@ -44,23 +50,31 @@ interface CareerChatProps {
 }
 
 export function CareerChat({ compact = false }: CareerChatProps) {
-  // Self-managed input state (AI SDK v7 useChat does not include input/handleInputChange)
   const [input, setInput] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showScrollBtn, setShowScrollBtn] = useState(false);
+
+  const baseId = useId();
+  const inputHintId = `${baseId}-input-hint`;
+  const charCountId = `${baseId}-char-count`;
+  const chatLogId = `${baseId}-chat-log`;
+
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isUserScrolledUp = useRef<boolean>(false);
-  const [showScrollBtn, setShowScrollBtn] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // AI SDK v7 useChat — DefaultChatTransport is the concrete HttpChatTransport implementation
-  // It handles JSON event-stream parsing compatible with toUIMessageStreamResponse()
-  const { messages, sendMessage, regenerate, stop, status, error } = useChat({
+  // AI SDK v7 useChat Hook with default transport for /api/chat
+  const { messages, setMessages, sendMessage, regenerate, stop, status, error } = useChat({
     transport: new DefaultChatTransport({ api: '/api/chat' }),
   });
 
   const isLoading = status === 'streaming' || status === 'submitted';
+  const charCount = input.length;
+  const isOverLimit = charCount > MAX_INPUT_CHARS;
+  const canSend = input.trim().length > 0 && !isOverLimit && !isLoading;
 
-  // ── Smart Auto-Scroll ────────────────────────────────────────────────────────
+  // ── Smart Auto-Scroll Behavior ──────────────────────────────────────────────
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
@@ -82,10 +96,11 @@ export function CareerChat({ compact = false }: CareerChatProps) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // Send a message via the AI SDK v7 sendMessage API
+  // ── Message Submission ───────────────────────────────────────────────────────
   const handleSend = () => {
     const trimmed = input.trim();
-    if (!trimmed || isLoading) return;
+    if (!trimmed || isOverLimit || isLoading) return;
+
     sendMessage({ role: 'user', parts: [{ type: 'text', text: trimmed }] });
     setInput('');
     textareaRef.current?.focus();
@@ -98,7 +113,24 @@ export function CareerChat({ compact = false }: CareerChatProps) {
     }
   };
 
-  // Thinking: request sent but no assistant content streamed yet
+  const handleCopy = (text: string, id: string) => {
+    if (navigator?.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    }
+  };
+
+  const handleClear = () => {
+    if (messages.length === 0) return;
+    if (window.confirm('Clear current qualification chat history?')) {
+      setMessages([]);
+      setInput('');
+      textareaRef.current?.focus();
+    }
+  };
+
+  // ── Thinking state (FR-04): Request sent, waiting for first streaming token ──
   const lastMsg = messages[messages.length - 1];
   const isThinking =
     isLoading &&
@@ -112,73 +144,100 @@ export function CareerChat({ compact = false }: CareerChatProps) {
   return (
     <div
       className={`relative flex flex-col w-full rounded-2xl border border-slate-800 bg-slate-950/90 shadow-2xl overflow-hidden ${
-        compact ? 'h-[600px]' : 'h-[calc(100vh-12rem)] min-h-[560px]'
+        compact ? 'h-[600px]' : 'h-[calc(100vh-13rem)] min-h-[560px]'
       }`}
+      aria-label="Career Qualification AI Chat Interface"
     >
-      {/* ── Header ─────────────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md flex-shrink-0">
+      {/* ── Chat Header ─────────────────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md flex-shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="relative flex-shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-700 flex items-center justify-center shadow-lg shadow-emerald-950/40">
+          <div className="relative flex-shrink-0" aria-hidden="true">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50">
               <Sparkles className="w-5 h-5 text-white" />
             </div>
-            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-slate-950 animate-pulse" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-slate-950 animate-pulse" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-sm sm:text-base font-semibold text-slate-100 tracking-tight">
-                Career Qualification Advisor
+                Career Qualification Chat
               </h2>
-              <span className="hidden sm:inline-flex text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-800/50 flex-shrink-0">
-                Groq Llama 3.3 70B
+              <span className="hidden sm:inline-flex text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800/60">
+                Evidence-Aware LLM
               </span>
             </div>
             <p className="text-xs text-slate-400 truncate">
               {isLoading
-                ? 'Generating streaming response…'
-                : 'Real-time AI guidance on career readiness & role fit'}
+                ? 'Streaming career qualification assessment…'
+                : 'Evaluating verified fit, evidence gaps & next steps'}
             </p>
           </div>
         </div>
 
-        {messages.length > 0 && !isLoading && (
-          <button
-            onClick={() => regenerate()}
-            className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200 bg-slate-800/60 hover:bg-slate-800 rounded-lg border border-slate-700/50 transition-colors"
-            title="Retry last response"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Retry</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {messages.length > 0 && !isLoading && (
+            <>
+              <button
+                type="button"
+                onClick={() => regenerate()}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800/70 hover:bg-slate-800 rounded-lg border border-slate-700/60 transition-colors focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none"
+                aria-label="Retry last AI response"
+                title="Retry last response"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Retry</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClear}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:text-rose-400 bg-slate-800/40 hover:bg-slate-800 rounded-lg border border-slate-700/40 transition-colors focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:outline-none"
+                aria-label="Clear chat history"
+                title="Clear conversation"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Clear</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* ── Messages Scroll Area ────────────────────────────────────────────────── */}
+      {/* ── Messages Scroll Area (role="log" for WCAG AA) ────────────────────────── */}
       <div
+        id={chatLogId}
         ref={scrollRef}
         onScroll={handleScroll}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"
+        aria-busy={isLoading}
         className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5"
       >
         {/* Empty / Welcome State */}
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto py-8 space-y-6">
-            <div className="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 shadow-inner">
+            <div
+              className="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 shadow-inner"
+              aria-hidden="true"
+            >
               <Bot className="w-8 h-8" />
             </div>
             <div className="space-y-2">
               <h3 className="text-xl font-bold text-slate-100">
-                Career Qualification Chat
+                Evidence-Aware Career Qualification
               </h3>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Ask about job suitability, missing skills, capstone project framing, or career
-                positioning. Responses stream in real-time powered by Groq Llama 3.3 70B.
+                Connect your actual projects, skills, and coursework to specific internship or
+                entry-level job requirements. Get structured insights on strengths, missing evidence,
+                and actionable next steps without generic advice.
               </p>
             </div>
 
             {/* Starter prompts */}
-            <div className="w-full space-y-2 pt-2 text-left">
+            <div className="w-full space-y-2.5 pt-2 text-left">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 px-1">
-                Try a starter prompt
+                Select a qualification scenario
               </p>
               <div className="grid grid-cols-1 gap-2.5">
                 {STARTER_PROMPTS.map((item, idx) => {
@@ -186,10 +245,18 @@ export function CareerChat({ compact = false }: CareerChatProps) {
                   return (
                     <button
                       key={idx}
-                      onClick={() => setInput(item.prompt)}
-                      className="group flex items-start gap-3 p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 transition-all duration-200 text-left"
+                      type="button"
+                      onClick={() => {
+                        setInput(item.prompt);
+                        textareaRef.current?.focus();
+                      }}
+                      className="group flex items-start gap-3 p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 transition-all duration-200 text-left focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none"
+                      aria-label={`Prompt template: ${item.title}`}
                     >
-                      <div className="p-2 rounded-lg bg-emerald-950/60 text-emerald-400 border border-emerald-800/40 group-hover:scale-105 transition-transform flex-shrink-0">
+                      <div
+                        className="p-2 rounded-lg bg-emerald-950/70 text-emerald-400 border border-emerald-800/50 group-hover:scale-105 transition-transform flex-shrink-0"
+                        aria-hidden="true"
+                      >
                         <Icon className="w-4 h-4" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -211,16 +278,18 @@ export function CareerChat({ compact = false }: CareerChatProps) {
         {/* Message List */}
         {messages.map((m) => {
           const isUser = m.role === 'user';
-          // Extract text content from parts array (AI SDK v7 UIMessage format)
-          const textContent = m.parts
-            ?.filter((p) => p.type === 'text')
-            .map((p) => (p as { type: 'text'; text: string }).text)
-            .join('') ?? '';
+          const textContent =
+            m.parts
+              ?.filter((p) => p.type === 'text')
+              .map((p) => (p as { type: 'text'; text: string }).text)
+              .join('') ?? '';
 
           return (
             <div
               key={m.id}
-              className={`flex items-start gap-2.5 sm:gap-3.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+              className={`flex items-start gap-2.5 sm:gap-3.5 ${
+                isUser ? 'flex-row-reverse' : 'flex-row'
+              }`}
             >
               {/* Avatar */}
               <div
@@ -229,6 +298,7 @@ export function CareerChat({ compact = false }: CareerChatProps) {
                     ? 'bg-emerald-600 text-white'
                     : 'bg-slate-800 text-emerald-400 border border-slate-700'
                 }`}
+                aria-hidden="true"
               >
                 {isUser ? (
                   <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -237,67 +307,103 @@ export function CareerChat({ compact = false }: CareerChatProps) {
                 )}
               </div>
 
-              {/* Bubble */}
+              {/* Message Bubble */}
               <div
-                className={`flex flex-col max-w-[88%] sm:max-w-[80%] rounded-2xl px-3.5 sm:px-4 py-3 text-sm leading-relaxed ${
+                className={`flex flex-col max-w-[88%] sm:max-w-[82%] rounded-2xl px-3.5 sm:px-4 py-3 text-sm leading-relaxed ${
                   isUser
                     ? 'bg-emerald-700 text-white rounded-tr-none shadow-md'
                     : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none shadow-md'
                 }`}
               >
-                {/* Label row */}
+                {/* Message Header Row */}
                 <div
                   className={`flex items-center justify-between gap-3 mb-1.5 pb-1.5 border-b text-[10px] font-semibold ${
                     isUser
                       ? 'border-emerald-600/50 text-emerald-100'
-                      : 'border-slate-800/80 text-emerald-400'
+                      : 'border-slate-800 text-emerald-400'
                   }`}
                 >
-                  <span>{isUser ? 'You' : 'CareerPilot AI'}</span>
+                  <span>{isUser ? 'Candidate Context' : 'CareerPilot AI Advisor'}</span>
                   {!isUser && (
-                    <span className="font-mono font-normal text-slate-500">Groq Llama 3.3 70B</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(textContent, m.id)}
+                        className="text-slate-400 hover:text-slate-200 transition-colors p-1 rounded hover:bg-slate-800 focus-visible:ring-1 focus-visible:ring-emerald-400 focus-visible:outline-none"
+                        aria-label="Copy response text to clipboard"
+                        title="Copy response"
+                      >
+                        {copiedId === m.id ? (
+                          <Check className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+                        ) : (
+                          <Copy className="w-3 h-3" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
                   )}
                 </div>
 
-                {/* Message content */}
-                <div className="break-words whitespace-pre-wrap leading-relaxed">
-                  {textContent}
-                </div>
+                {/* Content with Safe Markdown Parsing */}
+                {isUser ? (
+                  <div className="break-words whitespace-pre-wrap">{textContent}</div>
+                ) : (
+                  <SafeMarkdown content={textContent} />
+                )}
               </div>
             </div>
           );
         })}
 
-        {/* Thinking Indicator — shown before first token arrives */}
+        {/* Thinking Indicator (FR-04) */}
         {isThinking && (
           <div className="flex items-start gap-2.5 sm:gap-3.5 flex-row">
-            <div className="flex-shrink-0 w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-slate-700 text-emerald-400 flex items-center justify-center shadow-md">
+            <div
+              className="flex-shrink-0 w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-slate-800 border border-slate-700 text-emerald-400 flex items-center justify-center shadow-md"
+              aria-hidden="true"
+            >
               <Bot className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div className="rounded-2xl rounded-tl-none px-4 py-3 bg-slate-900 border border-slate-800 shadow-md max-w-[80%]">
-              <div className="flex items-center gap-2 text-xs text-emerald-400 font-medium mb-1">
-                <span className="relative flex h-2 w-2">
+            <div
+              className="rounded-2xl rounded-tl-none px-4 py-3 bg-slate-900 border border-slate-800 shadow-md max-w-[80%]"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="flex items-center gap-2 text-xs text-emerald-400 font-semibold mb-1">
+                <span className="relative flex h-2 w-2" aria-hidden="true">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                 </span>
-                CareerPilot AI is thinking…
+                CareerPilot AI is analyzing…
               </div>
               <p className="text-xs text-slate-400 animate-pulse">
-                Analyzing your qualification context and preparing career assessment…
+                Evaluating candidate evidence and cross-checking job requirements…
               </p>
             </div>
           </div>
         )}
 
-        {/* Error Banner */}
+        {/* Error Banner with Recoverable State (FR-07) */}
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-300 text-xs flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
-            <div>
+          <div
+            role="alert"
+            className="p-3.5 rounded-xl bg-rose-950/70 border border-rose-800/70 text-rose-300 text-xs flex items-start gap-2.5 shadow-md"
+          >
+            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="flex-1">
               <p className="font-semibold text-rose-200 mb-0.5">Streaming Error</p>
-              <p className="text-rose-300/90">
-                {error.message || 'Failed to connect. Please check your API key in .env.local.'}
+              <p className="text-rose-300/90 leading-relaxed">
+                {error.message ||
+                  'Failed to communicate with the AI service. Please check your network or server configuration.'}
               </p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => regenerate()}
+                  className="px-2.5 py-1 rounded bg-rose-900/80 hover:bg-rose-900 text-rose-100 font-medium transition-colors border border-rose-700/60 focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:outline-none"
+                >
+                  Retry Request
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -305,66 +411,85 @@ export function CareerChat({ compact = false }: CareerChatProps) {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* ── Scroll-to-bottom floating pill ─────────────────────────────────────── */}
+      {/* ── Floating Scroll Pill ───────────────────────────────────────────────── */}
       {showScrollBtn && (
-        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-20">
+        <div className="absolute bottom-28 left-1/2 -translate-x-1/2 z-20">
           <button
+            type="button"
             onClick={scrollToBottom}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold shadow-lg border border-emerald-500/30 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold shadow-lg border border-emerald-500/40 transition-all focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            aria-label="Scroll to latest chat message"
           >
-            <ArrowDown className="w-3.5 h-3.5 animate-bounce" />
+            <ArrowDown className="w-3.5 h-3.5 animate-bounce" aria-hidden="true" />
             Scroll to latest
           </button>
         </div>
       )}
 
-      {/* ── Input Area ─────────────────────────────────────────────────────────── */}
+      {/* ── Input & Controls Area (FR-01, FR-05, FR-09) ─────────────────────────── */}
       <div className="flex-shrink-0 p-3 sm:p-4 border-t border-slate-800 bg-slate-900/90 backdrop-blur-md">
         <div className="flex items-end gap-2">
-          <textarea
-            ref={textareaRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Ask about job fit, skill gaps, or how to frame your project…"
-            rows={2}
-            className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 resize-none transition-colors"
-          />
+          <div className="flex-1 relative">
+            <textarea
+              ref={textareaRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask about job fit, missing skills, or how to frame capstone evidence…"
+              rows={2}
+              aria-label="Career Qualification Question"
+              aria-describedby={`${inputHintId} ${charCountId}`}
+              className={`w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border text-slate-100 text-sm placeholder:text-slate-500 focus:outline-none resize-none transition-colors ${
+                isOverLimit
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-1 focus:ring-rose-500'
+                  : 'border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500'
+              }`}
+            />
+          </div>
 
-          {/* Stop while streaming, Send otherwise */}
+          {/* Stop / Send Button */}
           {isLoading ? (
             <button
               type="button"
               onClick={() => stop()}
-              className="flex-shrink-0 flex items-center gap-1.5 h-[52px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-md transition-colors border border-rose-500/30"
+              className="flex-shrink-0 flex items-center justify-center gap-1.5 h-[56px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-md transition-colors border border-rose-500/30 focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:outline-none"
+              aria-label="Stop AI generation"
               title="Stop generation"
             >
-              <Square className="w-4 h-4 fill-current" />
+              <Square className="w-4 h-4 fill-current" aria-hidden="true" />
               <span className="hidden sm:inline">Stop</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={handleSend}
-              disabled={!input.trim()}
-              className="flex-shrink-0 flex items-center gap-1.5 h-[52px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-md transition-colors"
-              title="Send message"
+              disabled={!canSend}
+              className="flex-shrink-0 flex items-center justify-center gap-1.5 h-[56px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-md transition-colors focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none"
+              aria-label="Submit career qualification question"
+              title="Send question"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">Send</span>
             </button>
           )}
         </div>
 
+        {/* Input helper & character counter */}
         <div className="flex items-center justify-between mt-2 px-1 text-[10px] sm:text-[11px] text-slate-500">
-          <span>
+          <span id={inputHintId}>
             <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">Enter</kbd> send
             {' · '}
             <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">Shift+Enter</kbd> new line
           </span>
-          <span className="hidden sm:block">CareerPilot AI — Streaming v1.0</span>
+          <span
+            id={charCountId}
+            className={`font-mono ${isOverLimit ? 'text-rose-400 font-bold' : 'text-slate-500'}`}
+          >
+            {charCount}/{MAX_INPUT_CHARS}
+          </span>
         </div>
       </div>
     </div>
   );
 }
+

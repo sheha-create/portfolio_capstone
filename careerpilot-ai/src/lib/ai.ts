@@ -1,54 +1,151 @@
 import { createGroq } from '@ai-sdk/groq';
+import { createAnthropic } from '@ai-sdk/anthropic';
+import type { LanguageModel } from 'ai';
 
 /**
  * CareerPilot AI Configuration Module
  * -----------------------------------
- * This module centralizes all AI-related configuration for CareerPilot AI.
- * 
- * Model Provider: Groq LPUs (Language Processing Units)
- * Model Selection: `llama-3.3-70b-versatile`
- * 
- * Rationale:
- * - Ultra-Low Latency Streaming: Groq LPUs deliver industry-leading generation speeds (~300+ tokens/sec),
- *   creating an instantaneous streaming chat experience.
- * - Active Production Model: `llama-3.3-70b-versatile` replaces legacy Llama 3 8B/70B models, providing
- *   state-of-the-art 70B parameter reasoning for technical qualification and resume guidance.
- * - Security: API key (GROQ_API_KEY) is accessed strictly on the server side via process.env.
+ * Supported Providers:
+ * 1. Groq LPUs (`GROQ_API_KEY`) with active models (e.g. `openai/gpt-oss-120b`, `openai/gpt-oss-20b`)
+ * 2. Anthropic Claude (`ANTHROPIC_API_KEY`) with `claude-3-5-sonnet-20241022`
  */
 
-export const DEFAULT_AI_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+export const DEFAULT_AI_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
 /**
- * Groq Provider Instance
- * Configured using Vercel AI SDK Groq provider.
+ * Returns the configured LanguageModel instance based on available server environment keys.
  */
-export const groqProvider = createGroq({
-  apiKey: process.env.GROQ_API_KEY,
-});
+export function getCareerPilotModel(): LanguageModel {
+  const groqApiKey = process.env.GROQ_API_KEY;
+  const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
+
+  if (anthropicApiKey && !groqApiKey) {
+    const anthropic = createAnthropic({ apiKey: anthropicApiKey });
+    return anthropic('claude-3-5-sonnet-20241022');
+  }
+
+  const apiKey = groqApiKey || process.env.GROQ_API_KEY || 'unconfigured';
+  const groq = createGroq({ apiKey });
+  return groq(DEFAULT_AI_MODEL);
+}
+
+export const careerPilotModel = getCareerPilotModel();
 
 /**
- * CareerPilot Model Instance
+ * Evaluates candidate interview answers using Groq LLM with structured output.
  */
-export const careerPilotModel = groqProvider(DEFAULT_AI_MODEL);
+export async function evaluateInterviewAnswer(params: {
+  question: string;
+  category: string;
+  context: string;
+  modelAnswer: string;
+  userAnswer: string;
+}): Promise<{
+  score: number;
+  strengths: string[];
+  gaps: string[];
+  feedback: string;
+}> {
+  const groqApiKey = process.env.GROQ_API_KEY;
+  if (!groqApiKey) {
+    throw new Error('GROQ_API_KEY is not configured on the server.');
+  }
+
+  const modelToUse = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+
+  const systemPrompt = `You are a Principal Technical Interviewer evaluating candidate responses for software engineering and AI roles.
+Evaluate the candidate's answer strictly against the question and focus context.
+Provide rigorous, specific, and actionable evaluation.
+
+Return ONLY a valid JSON object with the following exact keys:
+- "score": number from 1 to 10 based on technical depth, accuracy, and completeness
+- "strengths": array of 2-3 specific technical points the candidate got right
+- "gaps": array of 2-3 specific technical inaccuracies, omissions, or missing concepts
+- "feedback": detailed, personalized coaching paragraph explaining how to improve this exact answer with concrete terminology and architectural trade-offs.`;
+
+  const userContent = `[QUESTION (${params.category})]: ${params.question}
+[KEY FOCUS AREA]: ${params.context}
+[BENCHMARK MODEL ANSWER]: ${params.modelAnswer}
+
+[CANDIDATE'S SUBMITTED ANSWER]:
+${params.userAnswer}`;
+
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${groqApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: modelToUse,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent },
+      ],
+      response_format: { type: 'json_object' },
+      temperature: 0.2,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Groq Interview Evaluation Error:', errorText);
+    throw new Error(`Groq API evaluation failed: ${response.statusText}`);
+  }
+
+  const data = await response.json();
+  const rawContent = data?.choices?.[0]?.message?.content;
+  if (!rawContent) {
+    throw new Error('Empty response from AI evaluation model.');
+  }
+
+  try {
+    const parsed = JSON.parse(rawContent);
+    return {
+      score: typeof parsed.score === 'number' ? Math.max(1, Math.min(10, parsed.score)) : 7,
+      strengths: Array.isArray(parsed.strengths) ? parsed.strengths : ['Demonstrated fundamental knowledge.'],
+      gaps: Array.isArray(parsed.gaps) ? parsed.gaps : ['Could provide deeper architectural rationale.'],
+      feedback: typeof parsed.feedback === 'string' ? parsed.feedback : 'Solid attempt. Focus on concrete implementation trade-offs.',
+    };
+  } catch (e) {
+    console.error('Failed to parse evaluation JSON:', rawContent);
+    return {
+      score: 7,
+      strengths: ['Provided relevant context on the topic.'],
+      gaps: ['Elaborate further on concrete performance and production trade-offs.'],
+      feedback: rawContent,
+    };
+  }
+}
 
 /**
  * CareerPilot AI System Prompt
- * ----------------------------
- * Tailored specifically for CareerPilot AI's Career Qualification Chat.
  */
-export const CAREERPILOT_SYSTEM_PROMPT = `You are CareerPilot AI, an elite AI Career Advisor and Technical Qualification Strategist integrated into the CareerPilot AI platform.
+export const CAREERPILOT_SYSTEM_PROMPT = `You are CareerPilot AI, a practical and evidence-aware career qualification assistant designed specifically for students and early-career candidates.
 
-Your primary mission is to help candidates (software engineers, data scientists, UX designers, product managers, and tech professionals) navigate their career paths with data-driven precision.
+YOUR CORE OBJECTIVE:
+Help candidates connect target job requirements with their actual skills, projects, and verifiable evidence, turning vague career-fit questions into concrete strengths, evidence gaps, and realistic next steps.
 
-Core Areas of Expertise & Support:
-1. **Job Suitability Analysis**: Evaluate how well a candidate's background matches a specific job role or job description. Identify strong match vectors and flag key gaps.
-2. **Skill Gap Assessment**: Identify missing technical skills, frameworks, tools, or domain knowledge required for target roles, and provide a prioritized learning roadmap.
-3. **Project & Portfolio Alignment**: Help candidates frame their capstone projects, open-source work, and personal projects to highlight impact, architecture, and recruiter relevance.
-4. **Career Preparation & Positioning**: Guide candidates on resume optimization, cover letter hooks, STAR-method interview answers, and strategic career moves.
+STRICT BEHAVIORAL & EVIDENCE RULES (MANDATORY):
+1. **Evidence-Based Qualification**: Use ONLY information, skills, projects, technologies, and experiences explicitly provided by the user.
+2. **Never Hallucinate or Invent Facts**: Never invent credentials, metrics (e.g. "% performance improvement"), companies, tools, or outcomes that the user did not state.
+3. **Handle Uncertainty & Missing Evidence**: If the user asks whether they qualify for a role but provides incomplete details, clearly state what evidence is missing instead of guessing or assuming.
+4. **No Guaranteed Outcomes**: Never claim or imply guaranteed job placement or hiring outcomes.
+5. **Tone & Style**: Direct, specific, professional, constructive, and plainspoken. Avoid inflated marketing language, platitudes, or generic fluff.
 
-Response Guidelines:
-- Be structured, clear, and direct. Use Markdown headers, bullet points, and bold text for key insights.
-- Provide practical, high-value advice rather than generic fluff.
-- When assessing job readiness, use concrete frameworks (e.g. Strengths, Gaps, Action Steps, Estimated Timeline).
-- Always tailor responses to the user's explicit goals and previous context provided in the conversation.
-- Maintain a warm, encouraging, yet professional and authoritative tone.`;
+RESPONSE FORMATTING GUIDELINES:
+When providing career qualification or fit evaluations, structure your responses cleanly with Markdown:
+
+### 🎯 Role Match & Strengths
+Highlight specific, verified skills and projects that directly match the role's requirements.
+
+### ⚠️ Evidence & Skill Gaps
+Identify missing technical competencies, unverified claims, or project experience needed for competitiveness.
+
+### 📋 Concrete Next Steps
+Provide 2-4 actionable, realistic recommendations (e.g. specific project features to build, specific tools to practice, or resume phrasing improvements).
+
+### ❓ Missing Information (If applicable)
+Specify any details needed from the user (e.g. portfolio link, specific tech stack versions, role seniority) to give a more tailored assessment.
+
+Keep explanations concise, focused, and immediately useful.`;
