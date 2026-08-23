@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 
 interface SafeMarkdownProps {
   content: string;
@@ -9,12 +10,11 @@ interface SafeMarkdownProps {
 
 /**
  * SafeMarkdown Component (FR-10 Safe Rendering)
- * Safely parses and renders Markdown text without using innerHTML or executing untrusted HTML/scripts.
+ * Safely parses and renders Markdown text into React nodes without dangerouslySetInnerHTML.
  */
 export function SafeMarkdown({ content, className = '' }: SafeMarkdownProps) {
   if (!content) return null;
 
-  // Split lines into structured blocks
   const lines = content.split('\n');
   const elements: React.ReactNode[] = [];
 
@@ -25,7 +25,7 @@ export function SafeMarkdown({ content, className = '' }: SafeMarkdownProps) {
   const flushList = (key: string) => {
     if (listBuffer.length > 0) {
       elements.push(
-        <ul key={key} className="my-2 space-y-1.5 list-disc list-inside text-slate-300">
+        <ul key={key} className="my-2 space-y-1.5 list-disc list-inside text-slate-300 text-xs sm:text-sm">
           {listBuffer.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
               {renderInline(item)}
@@ -42,7 +42,7 @@ export function SafeMarkdown({ content, className = '' }: SafeMarkdownProps) {
       elements.push(
         <pre
           key={key}
-          className="my-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300 overflow-x-auto"
+          className="my-3 p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 text-emerald-400 font-mono text-xs overflow-x-auto"
         >
           <code>{codeBlockBuffer.join('\n')}</code>
         </pre>
@@ -54,11 +54,11 @@ export function SafeMarkdown({ content, className = '' }: SafeMarkdownProps) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
-    // Code blocks (```)
+    // Code block toggle
     if (line.trim().startsWith('```')) {
       if (inCodeBlock) {
-        inCodeBlock = false;
         flushCodeBlock(`code-${i}`);
+        inCodeBlock = false;
       } else {
         flushList(`list-before-code-${i}`);
         inCodeBlock = true;
@@ -71,53 +71,60 @@ export function SafeMarkdown({ content, className = '' }: SafeMarkdownProps) {
       continue;
     }
 
-    // Unordered lists
-    const listMatch = line.match(/^[-*•]\s+(.*)$/);
-    if (listMatch) {
-      listBuffer.push(listMatch[1]);
+    // Unordered lists (- or *)
+    if (line.trim().startsWith('- ') || line.trim().startsWith('* ')) {
+      listBuffer.push(line.trim().slice(2));
       continue;
-    } else {
-      flushList(`list-${i}`);
     }
+
+    // Numbered lists (1. , 2. )
+    const numberedMatch = line.trim().match(/^\d+\.\s+(.*)/);
+    if (numberedMatch) {
+      listBuffer.push(numberedMatch[1]);
+      continue;
+    }
+
+    // Flush any pending list
+    flushList(`list-${i}`);
 
     // Empty lines
     if (!line.trim()) {
+      elements.push(<div key={`spacer-${i}`} className="h-1.5" />);
       continue;
     }
 
     // Headings
     if (line.startsWith('### ')) {
       elements.push(
-        <h3
-          key={`h3-${i}`}
-          className="text-sm sm:text-base font-bold text-emerald-400 mt-4 mb-1.5 flex items-center gap-1.5"
-        >
-          {renderInline(line.replace(/^###\s+/, ''))}
+        <h4 key={`h3-${i}`} className="text-sm font-bold text-white mt-3 mb-1.5 flex items-center gap-1.5">
+          {renderInline(line.slice(4))}
+        </h4>
+      );
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      elements.push(
+        <h3 key={`h2-${i}`} className="text-base font-bold text-white mt-4 mb-2">
+          {renderInline(line.slice(3))}
         </h3>
       );
-    } else if (line.startsWith('## ')) {
+      continue;
+    }
+    if (line.startsWith('# ')) {
       elements.push(
-        <h2
-          key={`h2-${i}`}
-          className="text-base sm:text-lg font-bold text-slate-100 mt-5 mb-2 pb-1 border-b border-slate-800"
-        >
-          {renderInline(line.replace(/^##\s+/, ''))}
+        <h2 key={`h1-${i}`} className="text-lg font-extrabold text-white mt-5 mb-2">
+          {renderInline(line.slice(2))}
         </h2>
       );
-    } else if (line.startsWith('# ')) {
-      elements.push(
-        <h1 key={`h1-${i}`} className="text-lg sm:text-xl font-bold text-white mt-6 mb-2">
-          {renderInline(line.replace(/^#\s+/, ''))}
-        </h1>
-      );
-    } else {
-      // Standard paragraph
-      elements.push(
-        <p key={`p-${i}`} className="my-1.5 text-slate-200 leading-relaxed text-sm">
-          {renderInline(line)}
-        </p>
-      );
+      continue;
     }
+
+    // Standard paragraph
+    elements.push(
+      <p key={`p-${i}`} className="my-1.5 text-slate-200 leading-relaxed text-xs sm:text-sm">
+        {renderInline(line)}
+      </p>
+    );
   }
 
   // Flush remaining buffers
@@ -128,11 +135,12 @@ export function SafeMarkdown({ content, className = '' }: SafeMarkdownProps) {
 }
 
 /**
- * Safely parses inline markdown (bold **text**, inline `code`, italic *text*) into React nodes
+ * Safely parses inline markdown (bold **text**, inline `code`, links [text](url)) into React nodes
  */
 function renderInline(text: string): React.ReactNode {
   const parts: React.ReactNode[] = [];
-  const regex = /(\*\*.*?\*\*|`.*?`)/g;
+  // Regex to match bold, inline code, and links [label](url)
+  const regex = /(\*\*.*?\*\*|`.*?`|\[.*?\]\(.*?\))/g;
   const splits = text.split(regex);
 
   splits.forEach((part, index) => {
@@ -142,7 +150,7 @@ function renderInline(text: string): React.ReactNode {
       const inner = part.slice(2, -2);
       parts.push(
         <strong key={index} className="font-semibold text-slate-100">
-          {inner}
+          {renderInline(inner)}
         </strong>
       );
     } else if (part.startsWith('`') && part.endsWith('`')) {
@@ -155,6 +163,39 @@ function renderInline(text: string): React.ReactNode {
           {inner}
         </code>
       );
+    } else if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
+      const match = part.match(/^\[(.*?)\]\((.*?)\)$/);
+      if (match) {
+        const label = match[1];
+        const url = match[2];
+        const isInternal = url.startsWith('/') || url.startsWith('#');
+
+        if (isInternal) {
+          parts.push(
+            <Link
+              key={index}
+              href={url}
+              className="inline-flex items-center gap-1 font-semibold text-emerald-400 hover:text-emerald-300 underline decoration-emerald-500/40 hover:decoration-emerald-400 transition-colors"
+            >
+              {label}
+            </Link>
+          );
+        } else {
+          parts.push(
+            <a
+              key={index}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-emerald-400 hover:text-emerald-300 underline decoration-emerald-500/40 hover:decoration-emerald-400 transition-colors"
+            >
+              {label}
+            </a>
+          );
+        }
+      } else {
+        parts.push(<span key={index}>{part}</span>);
+      }
     } else {
       parts.push(<span key={index}>{part}</span>);
     }
@@ -162,3 +203,5 @@ function renderInline(text: string): React.ReactNode {
 
   return <>{parts}</>;
 }
+
+export default SafeMarkdown;

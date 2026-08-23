@@ -9,12 +9,10 @@ import {
   TrendingUp,
   Brain,
   CheckCircle2,
-  FolderGit2,
   Cpu,
-  Layers,
   MessageSquare,
-  ShieldCheck,
 } from 'lucide-react';
+import AskPortfolio from './AskPortfolio';
 
 export default function Hero() {
   const [activeTab, setActiveTab] = useState<'chat' | 'resume' | 'interview'>('chat');
@@ -194,7 +192,7 @@ export default function Hero() {
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                      <span>Model: Groq LPU (llama-3.3-70b)</span>
+                      <span>Model: Groq LPU (openai/gpt-oss-120b)</span>
                       <Link href="/chat" className="text-emerald-400 font-bold hover:underline">
                         Open Full Chat →
                       </Link>
@@ -289,6 +287,11 @@ export default function Hero() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* ── Ask My Portfolio Section ────────────────────────────────────────── */}
+        <div className="pt-6">
+          <AskPortfolio />
         </div>
 
         {/* ── Core Platform Modules Bento Grid ────────────────────────────────── */}

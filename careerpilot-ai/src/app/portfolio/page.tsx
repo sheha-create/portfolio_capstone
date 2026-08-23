@@ -6,9 +6,6 @@ import {
   Sparkles,
   ExternalLink,
   GitBranch,
-  Plus,
-  CheckCircle2,
-  Award,
   GraduationCap,
   Briefcase,
   ShieldCheck,
@@ -16,21 +13,24 @@ import {
   Phone,
   Link2,
   MapPin,
-  FileCheck,
   Star,
   Zap,
+  Award,
+  BookOpen,
 } from 'lucide-react';
 import Link from 'next/link';
+import AskPortfolio from '@/components/AskPortfolio';
 
 interface ProjectItem {
   id: string;
+  slug: string;
   title: string;
   category: 'AI / GenAI' | 'Full-Stack & Cloud' | 'Cybersecurity' | 'Data Analytics';
   tagline: string;
   timeline: string;
   stack: string[];
   metrics: string;
-  liveUrl: string;
+  liveUrl?: string;
   githubUrl: string;
   highlights: string[];
   recruiterBullets: string[];
@@ -39,18 +39,19 @@ interface ProjectItem {
 const SHEHANA_PROJECTS: ProjectItem[] = [
   {
     id: '1',
+    slug: 'careerpilot-ai',
     title: 'CareerPilot AI — Evidence-Aware Career Qualification Platform',
     category: 'AI / GenAI',
     timeline: '07/2026 – 08/2026',
-    tagline: 'Production-ready streaming AI career qualification platform with sub-300ms latency & WCAG AA accessibility.',
-    stack: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS v4', 'Vercel AI SDK', 'Groq LPUs', 'Claude 3.5'],
+    tagline: 'Production-ready streaming AI career qualification platform with sub-300ms latency & WCAG 2.1 AA accessibility.',
+    stack: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS v4', 'Vercel AI SDK', 'Groq LPUs', 'Vitest'],
     metrics: 'Sub-300ms TTFB token streaming, 98/100 Lighthouse accessibility score, 0 axe violations.',
     liveUrl: 'http://localhost:3000',
     githubUrl: 'https://github.com/sheha-create/portfolio_capstone',
     highlights: [
       'Built a real-time token streaming chat interface using Vercel AI SDK and Groq LPUs for ultra-fast candidate qualification matching.',
       'Constructed accessible custom ARIA UI components (Modal, Tabs, Disclosure) from scratch with focus trapping.',
-      'Implemented client-side safe Markdown parsing and server-side route credential isolation.',
+      'Implemented client-side safe Markdown parsing (SafeMarkdown) and server-side route credential isolation.',
     ],
     recruiterBullets: [
       'Architected progressive token streaming chat interface achieving sub-300ms TTFB and safe mid-stream stop capability.',
@@ -60,6 +61,68 @@ const SHEHANA_PROJECTS: ProjectItem[] = [
   },
   {
     id: '2',
+    slug: 'food-label-analyzer',
+    title: 'AI Food Label Analyzer',
+    category: 'AI / GenAI',
+    timeline: '06/2025 – 07/2025',
+    tagline: 'AI-powered web application extracting nutritional insights and allergen warnings from food packaging in real time.',
+    stack: ['IBM Watson', 'Python 3', 'NLP', 'OCR Text Extraction', 'Flask', 'Render Cloud'],
+    metrics: 'Real-time NLP parsing of ingredients, nutrition values, and automated dietary allergen detection.',
+    liveUrl: 'https://render.com',
+    githubUrl: 'https://github.com/shehana-safreen/food-label-analyzer',
+    highlights: [
+      'Built an AI-powered web app to analyze food packaging labels and extract nutritional insights using IBM Watson and Python.',
+      'Implemented NLP-based text extraction to parse ingredients, allergens, and nutritional values in real time.',
+      'Deployed the complete solution on Render with a responsive user interface.',
+    ],
+    recruiterBullets: [
+      'Integrated IBM Watson NLP services with Python backend for instant food label text categorization.',
+      'Engineered automated allergen detection logic flagging hidden ingredients for dietary safety.',
+    ],
+  },
+  {
+    id: '3',
+    slug: 'ai-study-buddy',
+    title: 'AI Study Buddy — Adaptive Learning Companion',
+    category: 'AI / GenAI',
+    timeline: '04/2025 – 05/2025',
+    tagline: 'AI-assisted interactive learning platform generating tailored study guides and adaptive quizzes.',
+    stack: ['Python 3', 'Generative AI', 'Prompt Engineering', 'FastAPI', 'React', 'Tailwind CSS'],
+    metrics: 'Adaptive difficulty scaling based on candidate quiz responses and mastery tracking.',
+    githubUrl: 'https://github.com/shehana-safreen/ai-study-buddy',
+    highlights: [
+      'Developed an AI-assisted learning platform generating subject-specific study summaries and practice questionnaires.',
+      'Designed adaptive quiz generation algorithms matching user knowledge levels and tracking mastery over time.',
+      'Implemented structured prompt templates to ensure explanations are clear, accurate, and easy to understand.',
+    ],
+    recruiterBullets: [
+      'Built adaptive difficulty scaling based on candidate quiz responses.',
+      'Constructed curriculum-aligned topic summaries with zero conceptual hallucinations.',
+    ],
+  },
+  {
+    id: '4',
+    slug: 'smart-energy-saver',
+    title: 'Smart Home Energy Saver',
+    category: 'Full-Stack & Cloud',
+    timeline: '02/2025 – 03/2025',
+    tagline: 'Software simulation and visualization tool analyzing residential energy consumption patterns.',
+    stack: ['Python 3', 'Data Modeling', 'Matplotlib', 'Streamlit', 'Energy Optimization Algorithms'],
+    metrics: 'Simulated energy models estimating up to 25% cost reduction through peak-hour load shifting.',
+    githubUrl: 'https://github.com/shehana-safreen/smart-home-energy-saver',
+    highlights: [
+      'Engineered an energy consumption simulation engine modeling appliance wattage, usage schedules, and peak-hour costs.',
+      'Developed interactive trend visualization dashboards highlighting daily power peaks and cost-saving recommendations.',
+      'Simulated solar vs. grid power allocation strategies for carbon footprint reduction.',
+    ],
+    recruiterBullets: [
+      'Simulated energy models estimating up to 25% cost reduction through peak-hour load shifting.',
+      'Constructed interactive visual dashboards detailing device-by-device power breakdown.',
+    ],
+  },
+  {
+    id: '5',
+    slug: 'zenith-rag',
     title: 'Zenith — RAG Document Assistant',
     category: 'AI / GenAI',
     timeline: '08/2025 – 09/2025',
@@ -79,39 +142,19 @@ const SHEHANA_PROJECTS: ProjectItem[] = [
     ],
   },
   {
-    id: '3',
-    title: 'Food Label Analyzer',
-    category: 'AI / GenAI',
-    timeline: '06/2025 – 07/2025',
-    tagline: 'AI-powered web application extracting nutritional insights and allergen warnings from food packaging in real time.',
-    stack: ['IBM Watson', 'Python 3', 'NLP', 'OCR Text Extraction', 'Render Cloud', 'Flask'],
-    metrics: 'Real-time NLP parsing of ingredients, nutrition values, and food allergen detection.',
-    liveUrl: 'https://render.com',
-    githubUrl: 'https://github.com/shehana-safreen/food-label-analyzer',
-    highlights: [
-      'Built an AI-powered web app to analyze food labels and extract nutritional insights using IBM Watson and Python.',
-      'Implemented NLP-based text extraction to parse ingredients, allergens, and nutritional values in real time.',
-      'Deployed the complete solution on Render with a responsive user interface.',
-    ],
-    recruiterBullets: [
-      'Integrated IBM Watson NLP services with Python backend for instant food label text categorization.',
-      'Engineered automated allergen detection logic flagging hidden ingredients for dietary safety.',
-    ],
-  },
-  {
-    id: '4',
+    id: '6',
+    slug: 'port-scanner',
     title: 'Network Port Scanner & Vulnerability Reconnaissance Tool',
     category: 'Cybersecurity',
     timeline: '10/2025 – 11/2025',
     tagline: 'Network reconnaissance and security assessment tool identifying open ports and exposure risks.',
     stack: ['Python 3', 'Socket Programming', 'Network Security', 'Port Scanning', 'Ethical Hacking'],
     metrics: 'Rapid multithreaded scanning of open ports and running services to identify system vulnerabilities.',
-    liveUrl: 'https://github.com/shehana-safreen',
     githubUrl: 'https://github.com/shehana-safreen/network-port-scanner',
     highlights: [
       'Built a network port scanner web application to identify open ports, detect services, and assess exposure risks.',
       'Applied vulnerability detection and network reconnaissance principles to simulate real-world threat workflows.',
-      'Deployed live web application demonstrating practical network security and threat analysis.',
+      'Constructed a clean CLI and reporting interface for host risk assessments.',
     ],
     recruiterBullets: [
       'Engineered socket-level port scanning engine detecting active TCP services and security misconfigurations.',
@@ -119,7 +162,8 @@ const SHEHANA_PROJECTS: ProjectItem[] = [
     ],
   },
   {
-    id: '5',
+    id: '7',
+    slug: 'data-viz-dashboard',
     title: 'Data Visualization & Analytics Dashboard',
     category: 'Data Analytics',
     timeline: '09/2025 – 10/2025',
@@ -200,12 +244,12 @@ export default function PortfolioPage() {
             </h1>
 
             <p className="text-sm text-slate-300 max-w-3xl leading-relaxed">
-              Aspiring AI and Software Developer with a strong computer science background and hands-on experience in <strong>Python, RAG architectures, Azure OpenAI, IBM Watson, data analytics, and cloud infrastructure</strong>. Passionate about building evidence-based AI systems and accessible, high-performance web applications.
+              Aspiring AI and Software Developer with a strong computer science background and hands-on experience in <strong>Python 3, RAG architectures, Azure OpenAI, IBM Watson, data analytics, and cloud infrastructure</strong>. Passionate about building evidence-based AI systems and accessible, high-performance web applications.
             </p>
           </div>
 
           {/* Contact Details Card */}
-          <div className="bg-slate-950/80 border border-slate-800/90 p-4 rounded-2xl space-y-2.5 text-xs text-slate-300 min-w-[280px]">
+          <div id="contact" className="bg-slate-950/80 border border-slate-800/90 p-4 rounded-2xl space-y-2.5 text-xs text-slate-300 min-w-[280px]">
             <div className="flex items-center gap-2 text-slate-400">
               <MapPin className="w-4 h-4 text-emerald-400" />
               <span>Madurai, India 625007</span>
@@ -271,6 +315,11 @@ export default function PortfolioPage() {
         </div>
       </div>
 
+      {/* ── Ask My Portfolio AI Agent Section ───────────────────────────────────── */}
+      <section className="space-y-4">
+        <AskPortfolio />
+      </section>
+
       {/* ── Featured Projects Section ──────────────────────────────────────────── */}
       <section className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
@@ -286,7 +335,7 @@ export default function PortfolioPage() {
 
           {/* Filter tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-1">
-            {(['All', 'AI / GenAI', 'Cybersecurity', 'Data Analytics'] as const).map((filter) => (
+            {(['All', 'AI / GenAI', 'Full-Stack & Cloud', 'Cybersecurity', 'Data Analytics'] as const).map((filter) => (
               <button
                 key={filter}
                 type="button"
@@ -307,7 +356,8 @@ export default function PortfolioPage() {
           {filteredProjects.map((proj) => (
             <div
               key={proj.id}
-              className="p-6 sm:p-8 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-slate-700 transition-all space-y-5 shadow-xl flex flex-col justify-between"
+              id={proj.slug}
+              className="p-6 sm:p-8 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-slate-700 transition-all space-y-5 shadow-xl flex flex-col justify-between scroll-mt-24"
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
@@ -332,15 +382,17 @@ export default function PortfolioPage() {
                     >
                       <GitBranch className="w-4 h-4" />
                     </a>
-                    <a
-                      href={proj.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 transition-colors"
-                      title="Live Deployment"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                    </a>
+                    {proj.liveUrl && (
+                      <a
+                        href={proj.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 transition-colors"
+                        title="Live Deployment"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
                   </div>
                 </div>
 
@@ -384,9 +436,9 @@ export default function PortfolioPage() {
                   href="/chat"
                   className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
                 >
-                  Analyze with Career AI <Sparkles className="w-3 h-3" />
+                  Analyze in Career AI <Sparkles className="w-3 h-3" />
                 </Link>
-                <span className="text-[10px] text-slate-500 font-mono">Verified Project</span>
+                <span className="text-[10px] text-slate-500 font-mono">Verified Deliverable</span>
               </div>
             </div>
           ))}
